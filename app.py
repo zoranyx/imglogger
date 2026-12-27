@@ -62,11 +62,11 @@ config = {
     "embed": {
         "enabled": True,
         # Title shown in bold on the embed card.
-        "title": "bruh",
-        # Small grey line under the title - mimics a Pinterest pin author.
-        "description": "Temukan (dan simpan!) Pin Anda sendiri di Pinterest.",
+        "title": "prabowo memek",
+        # Small grey line under the title - mimics a caption author.
+        "description": "biji satu.",
         # Name shown at the top of the card (site branding).
-        "siteName": "Pinterest",
+        "siteName": "/zoranyx",
         # Large banner image. Falls back to config["image"] when empty.
         "image": "",
         # Big image card (true) vs. small thumbnail on the right (false).
