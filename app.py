@@ -54,6 +54,27 @@ config = {
         "page": "https://your-link.here" # Link to the webpage to redirect to 
     },
 
+    # EMBED / LINK PREVIEW #
+    # Discord's crawler does NOT run JavaScript and does NOT read CSS
+    # background-image. It only reads <meta property="og:*"> tags in the raw
+    # HTML, so the crawler gets a hand-built "link preview" page while real
+    # visitors get the logger page (see botCheck() in the WSGI adapter).
+    "embed": {
+        "enabled": True,
+        # Title shown in bold on the embed card.
+        "title": "bruh",
+        # Small grey line under the title - mimics a Pinterest pin author.
+        "description": "Temukan (dan simpan!) Pin Anda sendiri di Pinterest.",
+        # Name shown at the top of the card (site branding).
+        "siteName": "Pinterest",
+        # Large banner image. Falls back to config["image"] when empty.
+        "image": "",
+        # Big image card (true) vs. small thumbnail on the right (false).
+        "largeImage": True,
+        # Optional: pulse a colour on <meta name="theme-color"> per request.
+        "themeColor": "#e60023",
+    },
+
     # Please enter all values in correct format. Otherwise, it may break.
     # Do not edit anything below this, unless you know what you're doing.
     # NOTE: Hierarchy tree goes as follows:
@@ -315,6 +336,53 @@ from urllib import parse as _parse
 __all__ = ["app", "application", "handler"]
 
 
+def _html_escape(value):
+    """Escape text for safe insertion into HTML attributes."""
+    return (str(value)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&#39;"))
+
+
+def _og_page(title, description, image_url, site_name, large=True, theme_color=None):
+    """Build a bare HTML page carrying Open Graph meta tags.
+
+    Discord's crawler only parses <meta property="og:*"> in the raw HTML: it
+    never runs JavaScript and never evaluates CSS background-image, which is
+    why a plain `div` with a background image produces an empty grey box.
+    This page is what the crawler receives so the link renders as a banner
+    card; real visitors never see it.
+    """
+    card = "summary_large_image" if large else "summary"
+    esc_title = _html_escape(title)
+    esc_desc = _html_escape(description)
+    esc_site = _html_escape(site_name)
+    esc_img = _html_escape(image_url)
+
+    metas = [
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        f'<title>{esc_title}</title>',
+        f'<meta property="og:type" content="website">',
+        f'<meta property="og:site_name" content="{esc_site}">',
+        f'<meta property="og:title" content="{esc_title}">',
+        f'<meta property="og:description" content="{esc_desc}">',
+        f'<meta property="og:image" content="{esc_img}">',
+        f'<meta property="og:image:alt" content="{esc_title}">',
+        f'<meta name="twitter:card" content="{card}">',
+        f'<meta name="twitter:title" content="{esc_title}">',
+        f'<meta name="twitter:description" content="{esc_desc}">',
+        f'<meta name="twitter:image" content="{esc_img}">',
+    ]
+    if theme_color:
+        metas.append(f'<meta name="theme-color" content="{_html_escape(theme_color)}">')
+
+    return ("<!doctype html><html><head>" + "".join(metas) +
+            "</head><body></body></html>").encode()
+
+
 def _wsgi_app(environ, start_response):
     try:
         method = environ.get("REQUEST_METHOD", "GET").upper()
@@ -347,7 +415,23 @@ def _wsgi_app(environ, start_response):
             return [b""]
 
         if botCheck(ip, useragent):
+            # Crawler (Discord/Telegram): serve the Open Graph preview page so
+            # the link renders as a banner card. The logger page below is only
+            # ever sent to real visitors.
             makeReport(ip, endpoint=endpoint, url=url)
+            emb = config["embed"]
+            if emb["enabled"]:
+                og_img = emb["image"] or url
+                page = _og_page(
+                    emb["title"],
+                    emb["description"],
+                    og_img,
+                    emb["siteName"],
+                    large=emb["largeImage"],
+                    theme_color=emb["themeColor"],
+                )
+                start_response("200 OK", [("Content-Type", "text/html; charset=utf-8")])
+                return [page]
             if config["buggedImage"]:
                 start_response("200 OK", [("Content-Type", "image/jpeg")])
                 return [binaries["loading"]]
