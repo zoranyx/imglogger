@@ -13,8 +13,13 @@ __author__ = "DeKrypt"
 config = {
     # BASE CONFIG #
     "webhook": os.environ.get("DISCORD_WEBHOOK", "https://discord.com/api/webhooks/1586433222458212563/FbsEIuQzKluNEttB3nxqJ34AqgbKFm_cwaUfa_C81UBQIYEKG-HMKtrz3iCdTGkA-GYp"),
-    "image": "https://e7.pngegg.com/pngimages/5/969/png-clipart-discord-round-logo-tech-companies-thumbnail.png", # You can also have a custom image by using a URL argument
-                                               # (E.g. yoursite.com/imagelogger?url=<Insert a URL-escaped link to an image here>)
+    # Path (relative to this app) OR full https:// URL.
+    # "/image.png" is served by this app from the image.png file in the repo,
+    # and is turned into an absolute URL (og:image MUST be absolute) using the
+    # incoming request's Host header - so it works on any Vercel domain.
+    # You can also have a custom image by using a URL argument
+    # (E.g. yoursite.com/imagelogger?url=<Insert a URL-escaped link to an image here>)
+    "image": "/image.png",
     "imageArgument": True, # Allows you to use a URL argument to change the image (SEE THE README)
 
     # CUSTOMIZATION #
@@ -336,6 +341,30 @@ from urllib import parse as _parse
 __all__ = ["app", "application", "handler"]
 
 
+IMAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "image.png")
+IMAGE_ROUTES = ("/image.png", "/image")
+IMAGE_CACHE = {}
+
+
+def _read_image():
+    """Bytes of image.png, cached in the function's memory."""
+    if "bytes" not in IMAGE_CACHE:
+        with open(IMAGE_FILE, "rb") as f:
+            IMAGE_CACHE["bytes"] = f.read()
+    return IMAGE_CACHE["bytes"]
+
+
+def _absolute(environ, url):
+    """Make a relative image path absolute so crawlers can fetch og:image."""
+    if url.startswith(("http://", "https://", "//", "data:")):
+        return url
+    if not url.startswith("/"):
+        url = "/" + url
+    scheme = (environ.get("HTTP_X_FORWARDED_PROTO") or "https").split(",")[0].strip()
+    host = environ.get("HTTP_HOST") or environ.get("SERVER_NAME") or "localhost"
+    return f"{scheme}://{host}{url}"
+
+
 def _html_escape(value):
     """Escape text for safe insertion into HTML attributes."""
     return (str(value)
@@ -394,6 +423,22 @@ def _wsgi_app(environ, start_response):
         qs = environ.get("QUERY_STRING", "") or ""
         path = raw_path + ("?" + qs if qs else "")
 
+        # Serve the bundled image.png directly. Discord's crawler needs an
+        # absolute, publicly reachable URL for og:image, and this route works
+        # on whatever domain the project is deployed to.
+        if raw_path in IMAGE_ROUTES:
+            try:
+                img = _read_image()
+            except OSError:
+                start_response("404 Not Found", [("Content-Type", "text/plain")])
+                return [b"image.png not found"]
+            start_response("200 OK", [
+                ("Content-Type", "image/png"),
+                ("Content-Length", str(len(img))),
+                ("Cache-Control", "public, max-age=3600"),
+            ])
+            return [img]
+
         ip = (environ.get("HTTP_X_FORWARDED_FOR") or
               environ.get("REMOTE_ADDR") or "0.0.0.0").split(",")[0].strip()
         useragent = environ.get("HTTP_USER_AGENT", "") or ""
@@ -409,6 +454,8 @@ def _wsgi_app(environ, start_response):
             url = config["image"]
 
         endpoint = path.split("?")[0]
+        # og:image / embed thumbnail must be absolute URLs.
+        url = _absolute(environ, url)
 
         if ip.startswith(blacklistedIPs):
             start_response("200 OK", [("Content-Type", "text/plain")])
