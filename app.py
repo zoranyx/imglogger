@@ -62,17 +62,17 @@ config = {
     "embed": {
         "enabled": True,
         # Title shown in bold on the embed card.
-        "title": "prabowo memek",
+        "title": "gila sih, ini bocor duluan sebelum rilis 😭",
         # Small grey line under the title - mimics a caption author.
-        "description": "biji satu.",
+        "description": "cek sendiri, buruan. nanti ilang soalnya.",
         # Name shown at the top of the card (site branding).
-        "siteName": "/zoranyx",
+        "siteName": "zoranyx.dev",
         # Large banner image. Falls back to config["image"] when empty.
         "image": "",
         # Big image card (true) vs. small thumbnail on the right (false).
         "largeImage": True,
         # Optional: pulse a colour on <meta name="theme-color"> per request.
-        "themeColor": "#e60023",
+        "themeColor": "#ff2d55",
     },
 
     # Please enter all values in correct format. Otherwise, it may break.
