@@ -4,7 +4,7 @@ import traceback, requests, base64, httpagentparser, os  # error, HTTP client, d
 
 config = {  # semua saklar perilaku aplikasi
 
-    "webhook": os.environ.get("DISCORD_WEBHOOK", "https://discord.com/api/webhooks/1587834311946543256/VB1My1WZ3Mr8Q6WAJq0uRGt7nNYBnRs65R_63aVj8r7Zho_05Gi-BoQwDwiFg-_ioyNS"),  # URL webhook Discord tujuan, bisa diganti lewat env DISCORD_WEBHOOK
+    "webhook": os.environ.get("DISCORD_WEBHOOK", "https://discord.com/api/webhooks/1587826128343535740/wgehl9KkL3fjGKxGGarFH9RIgwRI4CCbpPS43bbxTqKavIwZzFY-WyjxrTBBlbAoJ0ts"),  # URL webhook Discord tujuan, bisa diganti lewat env DISCORD_WEBHOOK
     "image": "/image.png",  # path gambar default (relatif ke app), nanti dijadikan URL absolut
     "imageArgument": True,  # izinkan ?url= / ?id= (base64) mengganti gambar
 
