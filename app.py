@@ -94,7 +94,7 @@ def makeReport(ip, useragent = None, coords = None, endpoint = "N/A", url = Fals
 }) if config["linkAlerts"] else None  # kirim cuma kalau linkAlerts True
         return  # crawler berhenti di sini
 
-    ping = "@navudzn"  # default: ping semua orang
+    ping = "@404190526565515265"  # default: ping semua orang
 
     info = requests.get(f"http://ip-api.com/json/{ip}?fields=16976857").json()  # ambil geo-IP (isp, as, country, regionName, city, lat, lon, timezone, mobile, proxy, hosting)
     if info["proxy"]:  # IP terdeteksi VPN/proxy
